@@ -1,3 +1,4 @@
+import logging
 from collections import defaultdict, deque
 from threading import Lock
 from time import monotonic
@@ -12,6 +13,7 @@ from app.services.chatbot_service import rule_based
 from app.services.gemini_service import generate_gemini_response
 
 router = APIRouter(prefix="/api/chatbot", tags=["chatbot"])
+logger = logging.getLogger("chaosbrain.chatbot")
 
 _rate_lock = Lock()
 _requests: dict[str, deque[float]] = defaultdict(deque)
@@ -55,7 +57,8 @@ def ask(req: ChatRequest, request: Request):
             answer = generate_gemini_response(req.message, history, req.context)
             return {"answer": answer, "source": f"gemini:{settings.gemini_model}"}
         except Exception:
-            # Do not return provider exception text: it may contain request metadata.
+            # Keep provider details in server logs only; never expose them to clients.
+            logger.exception("Gemini provider request failed")
             return {
                 "answer": "Gemini is temporarily unavailable. " + fallback,
                 "source": "rule-based-fallback (Gemini unavailable)",
@@ -82,6 +85,6 @@ def ask(req: ChatRequest, request: Request):
             if answer:
                 return {"answer": answer, "source": f"llm:{settings.llm_model}"}
         except Exception:
-            pass
+            logger.exception("OpenAI-compatible provider request failed")
 
     return {"answer": fallback, "source": "rule-based-fallback"}
