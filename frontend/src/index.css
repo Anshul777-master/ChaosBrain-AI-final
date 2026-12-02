@@ -1,0 +1,54 @@
+﻿@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+html { background: #070b16; }
+body {
+  @apply bg-bg text-slate-100;
+  margin: 0;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background:
+    radial-gradient(circle at 82% 8%, rgba(91, 140, 255, .08), transparent 22rem),
+    radial-gradient(circle at 20% 95%, rgba(34, 197, 94, .035), transparent 24rem),
+    #070b16;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: .025;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E");
+  z-index: 100;
+}
+.card {
+  @apply border rounded-xl;
+  background: linear-gradient(145deg, rgba(18, 26, 47, .96), rgba(12, 18, 33, .96));
+  border-color: rgba(148, 163, 184, .12);
+  box-shadow: 0 16px 40px rgba(2, 6, 23, .12);
+}
+.card:hover { border-color: rgba(148, 163, 184, .18); }
+.btn {
+  @apply px-3 py-2 rounded-lg text-white text-sm font-medium disabled:opacity-50 transition;
+  background: linear-gradient(135deg, #668fff, #4d7df0);
+  box-shadow: 0 8px 20px rgba(91, 140, 255, .16);
+}
+.btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.btn-secondary {
+  @apply px-3 py-2 rounded-lg text-slate-200 text-sm border border-slate-700/80 transition;
+  background: rgba(30, 41, 59, .72);
+}
+.btn-secondary:hover { @apply bg-slate-700/80 border-slate-600; }
+.input {
+  @apply border rounded-lg px-3 py-2 text-sm w-full text-slate-100 outline-none transition;
+  background: rgba(8, 13, 27, .72);
+  border-color: rgba(148, 163, 184, .16);
+}
+.input:focus { border-color: rgba(91, 140, 255, .65); box-shadow: 0 0 0 3px rgba(91, 140, 255, .09); }
+.label { @apply text-xs text-slate-400 mb-1.5 block font-medium; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #24324e; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #314469; }
