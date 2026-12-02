@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     llm_model: str = ""
     llm_base_url: str = "https://api.openai.com/v1"
     llm_timeout_sec: float = 20.0
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.8-flash"
     prometheus_url: str = ""
     otel_endpoint: str = ""
     api_key: str = ""

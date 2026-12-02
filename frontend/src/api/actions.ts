@@ -1,4 +1,4 @@
-﻿import { api, API_TIMEOUT_MS } from "./client";
+import { api, API_TIMEOUT_MS } from "./client";
 import type { ChaosExperiment, SimulationResult, Remediation, WebsiteTestResult } from "../types";
 
 export const chaosApi = {
@@ -27,7 +27,11 @@ export const websiteTestApi = {
   get: async (id:number) => (await api.get<WebsiteTestResult>(`/api/website-tests/${id}`, { timeout: API_TIMEOUT_MS })).data,
 };
 export const chatbotApi = {
-  ask: async (message:string, context?:any) => (await api.post("/api/chatbot/ask", {message, context}, { timeout: API_TIMEOUT_MS })).data,
+  ask: async (
+    message:string,
+    context?:WebsiteTestResult,
+    history?:{role:"user"|"assistant";content:string}[],
+  ) => (await api.post("/api/chatbot/ask", {message, context, history}, { timeout: API_TIMEOUT_MS })).data,
 };
 export const scheduleApi = {
   list: async () => (await api.get("/api/schedules")).data,

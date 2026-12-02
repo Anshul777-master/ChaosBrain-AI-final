@@ -1,61 +1,62 @@
-﻿# ChaosBrain AI
+# ChaosBrain AI
 
 Graph-driven continuous resilience simulator and auto-remediation patch generator.
 
 ## Project Structure
 
 ```text
-PRAKHAR/
-├── frontend/                 # React + Vite + TypeScript UI
-│   ├── package.json
-│   ├── vite.config.ts
-│   └── src/
-├── backend/                  # Python FastAPI backend
-│   ├── main.py               # Convenience entrypoint (imports app.main:app)
-│   ├── requirements.txt
-│   ├── app/
-│   │   ├── main.py           # FastAPI app
-│   │   ├── api/
-│   │   ├── services/
-│   │   ├── models/
-│   │   └── ...
-│   └── tests/
-├── docs/
-├── .env.example
-└── README.md
+frontend/                 # React + Vite + TypeScript UI
+backend/                  # Python FastAPI backend
+  app/api/                # API routes, including chatbot
+  app/services/            # Simulation, remediation, and Gemini services
+  app/core/config.py       # Environment configuration
+docs/
 ```
 
 ## Tech Stack
-- **Frontend:** React.js, TypeScript, Vite, Tailwind CSS, React Flow, Recharts
+
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS, React Flow, Recharts
 - **Backend:** Python, FastAPI, SQLAlchemy, SQLite, Pydantic
-- **Simulation/Graph:** NetworkX, custom chaos & resilience engines
+- **AI assistant:** Google Gen AI Python SDK (Gemini), with rule-based fallback
+- **Simulation/Graph:** NetworkX and custom chaos/resilience engines
 - **Testing:** Pytest
 
-## Prerequisites (Windows / VS Code)
-- Python 3.11+ (tested with Python 3.13)
-- Node.js 20+ and npm
-- VS Code with PowerShell terminal
+## Setup & Run Locally (Windows / PowerShell)
 
-## Setup & Run Locally
+Open two terminals.
 
-Open two VS Code terminals (one for backend, one for frontend).
-
-### 1) Backend (Python/FastAPI) - Terminal 1
-
-> **Important:** The backend is Python, not Node.js. Do **not** run `npm install` or `npm run dev` inside `backend/`.
+### 1. Backend
 
 ```powershell
 cd backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+Open `backend/.env` and set your Gemini credentials:
+
+```env
+GEMINI_API_KEY=your_actual_gemini_api_key
+GEMINI_MODEL=gemini-3.8-flash
+LLM_PROVIDER=gemini
+```
+
+Never commit `backend/.env` or place the Gemini key in a `VITE_*` frontend variable.
+
+Start the API:
+
+```powershell
 uvicorn app.main:app --reload --port 8000
 ```
 
-Backend runs at: `http://localhost:8000`  
-API docs: `http://localhost:8000/docs`
+Backend: http://localhost:8000  
+API docs: http://localhost:8000/docs
 
-### 2) Frontend (React/Vite) - Terminal 2
+If no Gemini key is configured, the chatbot uses its existing rule-based fallback.
+
+### 2. Frontend
 
 ```powershell
 cd frontend
@@ -63,17 +64,35 @@ npm install
 npm run dev
 ```
 
-Frontend runs at: `http://localhost:5173`
+Frontend: http://localhost:5173
 
-## Environment Variables
+The frontend uses `VITE_API_URL` for the backend URL. If the backend API key middleware is enabled, configure `VITE_API_KEY` in the frontend environment for the existing API authentication mechanism. Do not use that variable for Gemini credentials.
 
-Copy `backend/.env.example` to `backend/.env` for backend settings. The root `.env.example` mirrors the same defaults. Frontend has `frontend/.env.example`:
+## Render Deployment
 
-```env
-VITE_API_URL=http://localhost:8000
-```
+For the backend Web Service:
+- Root Directory: `backend`
+- Build Command: `pip install -r requirements.txt`
+- Start Command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- Add environment variables in Render's Environment settings:
+  - `GEMINI_API_KEY` = your Gemini API key
+  - `GEMINI_MODEL` = `gemini-3.8-flash`
+  - `LLM_PROVIDER` = `gemini`
+  - `CORS_ORIGINS` = your deployed frontend origin
 
-If needed, copy to `.env` in the same folder. Defaults work for local development.
+For the frontend Static Site:
+- Root Directory: `frontend`
+- Build Command: `npm install && npm run build`
+- Publish Directory: `dist`
+- Set `VITE_API_URL` to the deployed backend URL.
+
+Keep the Gemini API key only in the backend service's environment settings. Never add it to GitHub, frontend variables, or client-side code. Redeploy the backend after changing environment variables.
+
+## Chatbot Behavior
+
+The existing chatbot endpoint is `POST /api/chatbot/ask`. It accepts a message, optional prior conversation turns, and optional website-test context. Gemini requests run on the backend and use a project-specific system instruction. A basic per-IP limit of 20 requests per minute is applied. If Gemini is not configured or is unavailable, the existing rule-based assistant remains available.
+
+The chatbot only treats supplied website-test context as factual data. It does not have automatic access to live infrastructure telemetry. Saved simulation results and production telemetry must not be confused.
 
 ## Running Tests
 
@@ -83,22 +102,10 @@ cd backend
 pytest -q
 ```
 
-## Common Issue: ENOENT package.json in backend
+## Safety Notes
 
-If you see:
-
-```text
-npm error enoent Could not read package.json ...\backend\package.json
-```
-
-it means `npm` was run in the `backend` folder. Fix: run npm commands only in `frontend`, and Python/pip/uvicorn commands only in `backend`.
-
-## Safety & MVP Notes
-- Chaos experiments are **simulated on the infrastructure graph model only**; no real infrastructure is modified.
-- Generated patches are **review-only** and never auto-executed on the host system.
-- Patch validation is static/simulated.
-- Monitoring is simulated for the MVP.
-- LLM remediation is optional. Set `LLM_PROVIDER=openai-compatible`, `LLM_API_KEY`, `LLM_MODEL`, and (if needed) `LLM_BASE_URL` in `backend/.env`. The default base URL is `https://api.openai.com/v1`. If the provider is missing or unavailable, deterministic rule-based remediation is used. Never commit API keys.
-- Website tests are restricted to public HTTP(S) targets. Private, loopback, link-local and reserved IPs are blocked, and redirects are not followed to reduce SSRF risk. Production deployments should also enforce outbound network restrictions at the infrastructure layer.
-- The reliability summary uses saved chaos-simulation estimates, not production telemetry. Prometheus, Grafana and OpenTelemetry are not connected in this package.
-- LLM patches are generated for review only. Static validation is not a security audit; inspect and test patches before applying them. Approval does not deploy or execute a patch.
+- Chaos experiments are simulated on the infrastructure graph model; no real infrastructure is modified.
+- Generated patches are review-only and never auto-executed.
+- Static patch validation is not a security audit.
+- The reliability summary uses saved chaos-simulation estimates, not production telemetry.
+- Review and test suggested changes in a controlled environment before applying them.
