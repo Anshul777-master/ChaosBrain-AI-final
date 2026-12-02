@@ -41,7 +41,7 @@ def seed_if_empty():
         for e in sample["edges"]:
             db.add(GraphEdge(
                 infrastructure_id=infra.id, edge_key=e["edge_key"],                 source_key=e["source_key"],
-                target_key=e.target_key, dependency_type=e.get("dependency_type","sync"), critical=e.get("critical",True)
+                target_key=e["target_key"], dependency_type=e.get("dependency_type","sync"), critical=e.get("critical",True)
             ))
         db.commit()
     finally:
