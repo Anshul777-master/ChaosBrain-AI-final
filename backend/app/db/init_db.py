@@ -22,7 +22,7 @@ def init_db():
 
 
 def seed_if_empty():
-    db: SessionLocal = SessionLocal()
+    db = SessionLocal()
     try:
         if db.query(Infrastructure).count() > 0:
             return
